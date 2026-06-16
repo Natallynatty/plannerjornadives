@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Trabalhos de Faculdade</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para ícones bonitos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Cabeçalho -->
+        <header class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+                <h1 class="text-3xl font-bold text-indigo-900 tracking-tight flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="text-indigo-600 w-8 h-8"></i>
+                    Planner Acadêmico
+                </h1>
+                <p class="text-slate-500 mt-1">Organize seus trabalhos, entregas, revisões e horas de estudo em um só lugar.</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Seletor de Perfil Ativo -->
+                <div class="relative">
+                    <button onclick="abrirModalPerfis()" id="btn-perfil" class="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 hover:border-indigo-300 rounded-lg transition text-sm font-medium text-slate-700 shadow-sm">
+                        <span id="perfil-cor-indicador" class="w-3 h-3 rounded-full bg-indigo-500"></span>
+                        <span id="perfil-nome-ativo">Principal</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                    </button>
+                </div>
+
+                <button onclick="exportarDados()" class="flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 bg-white rounded-lg hover:bg-slate-50 transition text-sm font-medium">
+                    <i data-lucide="download" class="w-4 h-4"></i> Exportar Dados
+                </button>
+                <button onclick="abrirModalNovaTarefa()" class="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition text-sm font-medium shadow-sm shadow-indigo-100">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Nova Tarefa / Estudo
+                </button>
+            </div>
+        </header>
+
+        <!-- Painel de Resumo (Dashboard) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <!-- Card 1: Total Pendente -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">A Fazer / Pendentes</span>
+                    <h3 class="text-2xl font-bold text-slate-800 mt-1" id="total-pendentes">0</h3>
+                </div>
+                <div class="p-3 bg-amber-50 rounded-lg text-amber-600">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 2: Urgentes -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Próximos Prazos (&lt; 3 dias)</span>
+                    <h3 class="text-2xl font-bold text-rose-600 mt-1" id="total-urgentes">0</h3>
+                </div>
+                <div class="p-3 bg-rose-50 rounded-lg text-rose-600">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 3: Entregues/Concluídos -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Concluídos / Entregues</span>
+                    <h3 class="text-2xl font-bold text-emerald-600 mt-1" id="total-concluidos">0</h3>
+                </div>
+                <div class="p-3 bg-emerald-50 rounded-lg text-emerald-600">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 4: Horas de Estudo Planejadas -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tempo Estimado Total</span>
+                    <h3 class="text-2xl font-bold text-indigo-600 mt-1" id="total-horas">0h</h3>
+                </div>
+                <div class="p-3 bg-indigo-50 rounded-lg text-indigo-600">
+                    <i data-lucide="hourglass" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filtros e Busca -->
+        <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="relative w-full md:w-72">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="filtro-busca" oninput="renderizarTabela()" placeholder="Buscar tarefa ou matéria..." class="pl-9 pr-4 py-2 w-full border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <select id="filtro-materia" onchange="renderizarTabela()" class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Todas as matérias</option>
+                </select>
+
+                <select id="filtro-tipo" onchange="renderizarTabela()" class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Todos os tipos</option>
+                    <option value="Trabalho">Trabalho (Individual/Grupo)</option>
+                    <option value="Prova">Estudar p/ Prova</option>
+                    <option value="Leitura">Leitura / Artigo</option>
+                    <option value="Projeto">Projeto / TCC</option>
+                    <option value="Exercício">Exercício / Lista</option>
+                </select>
+
+                <select id="filtro-status" onchange="renderizarTabela()" class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Todos os status</option>
+                    <option value="Não Iniciado">Não Iniciado</option>
+                    <option value="Em Andamento">Em Andamento</option>
+                    <option value="Revisando">Revisando / Pronto p/ Enviar</option>
+                    <option value="Entregue">Entregue / Concluído</option>
+                </select>
+
+                <button onclick="limparFiltros()" class="px-3 py-2 text-slate-500 hover:text-slate-800 text-sm font-medium transition">
+                    Limpar Filtros
+                </button>
+            </div>
+        </section>
+
+        <!-- Tabela Principal de Controle -->
+        <main class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-8">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="px-6 py-4">Tarefa / Atividade</th>
+                            <th class="px-6 py-4">Matéria</th>
+                            <th class="px-6 py-4">Tipo</th>
+                            <th class="px-6 py-4">Prazo de Entrega</th>
+                            <th class="px-6 py-4">Prioridade</th>
+                            <th class="px-6 py-4">Esforço Est.</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-corpo" class="divide-y divide-slate-100 text-sm">
+                        <!-- Conteúdo injetado via JS -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Estado Vazio -->
+            <div id="estado-vazio" class="hidden py-16 px-4 text-center">
+                <div class="inline-flex p-3 bg-slate-100 rounded-full text-slate-400 mb-4">
+                    <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+                </div>
+                <h4 class="text-base font-semibold text-slate-700">Nenhum trabalho ou estudo encontrado</h4>
+                <p class="text-slate-400 text-sm mt-1 max-w-md mx-auto">Adicione suas disciplinas e trabalhos no botão "Nova Tarefa" para começar a organizar seu semestre!</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Adicionar / Editar Tarefa -->
+    <div id="modal-tarefa" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg border border-slate-100 overflow-hidden transform transition-all">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="modal-titulo" class="text-lg font-bold text-indigo-950">Nova Atividade Acadêmica</h3>
+                <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form id="form-tarefa" onsubmit="salvarTarefa(event)" class="p-6 space-y-4">
+                <input type="hidden" id="tarefa-id">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Título do Trabalho ou Conteúdo de Estudo *</label>
+                    <input type="text" id="tarefa-titulo" required placeholder="Ex: Relatório de Física Experimental, Resumos de Cálculo" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Matéria / Disciplina *</label>
+                        <input type="text" id="tarefa-materia" required placeholder="Ex: Cálculo I, IA" list="lista-materias" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <datalist id="lista-materias"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tipo de Atividade</label>
+                        <select id="tarefa-tipo" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="Trabalho">Trabalho acadêmico</option>
+                            <option value="Prova">Estudo para Prova</option>
+                            <option value="Leitura">Leitura de Texto / Artigo</option>
+                            <option value="Projeto">Projeto / Portfólio / TCC</option>
+                            <option value="Exercício">Exercício / Lista prática</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data Limite de Entrega *</label>
+                        <input type="date" id="tarefa-data" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tempo Estimado (Horas)</label>
+                        <input type="number" id="tarefa-horas" min="1" placeholder="Ex: 4" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Prioridade</label>
+                        <select id="tarefa-prioridade" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="Baixa">🟢 Baixa</option>
+                            <option value="Média">🟡 Média</option>
+                            <option value="Alta">🔴 Alta / Crítica</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status Atual</label>
+                        <select id="tarefa-status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="Não Iniciado">Não Iniciado</option>
+                            <option value="Em Andamento">Em Andamento</option>
+                            <option value="Revisando">Revisando / Pronto</option>
+                            <option value="Entregue">Entregue / Concluído</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Anotações / Requisitos / Links importantes</label>
+                    <textarea id="tarefa-notas" rows="3" placeholder="Insira detalhes adicionais do trabalho ou links do Drive/Portal..." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="fecharModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition text-sm font-medium">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition text-sm font-medium">
+                        Confirmar e Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Gerenciar Perfis / Contas -->
+    <div id="modal-perfis" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md border border-slate-100 overflow-hidden transform transition-all">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="users" class="text-indigo-600 w-5 h-5"></i>
+                    Alternar / Criar Perfil
+                </h3>
+                <button onclick="fecharModalPerfis()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <!-- Lista de perfis cadastrados -->
+                <div>
+                    <span class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Selecione um Usuário</span>
+                    <div id="lista-perfis" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+                        <!-- Gerado dinamicamente -->
+                    </div>
+                </div>
+
+                <!-- Formulário para cadastrar novo usuário -->
+                <div class="border-t border-slate-100 pt-4">
+                    <span class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Criar Novo Perfil</span>
+                    <form id="form-novo-perfil" onsubmit="criarNovoPerfil(event)" class="space-y-3">
+                        <div>
+                            <input type="text" id="novo-perfil-nome" required placeholder="Nome do Aluno(a)" maxlength="18" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-slate-500">Cor de Identificação:</span>
+                            <div class="flex gap-2" id="seletor-cores-perfil">
+                                <!-- Opções de cores com botões -->
+                                <button type="button" onclick="selecionarCorPerfil('indigo')" class="w-6 h-6 rounded-full bg-indigo-500 ring-2 ring-offset-2 ring-indigo-600 focus:outline-none" data-cor="indigo"></button>
+                                <button type="button" onclick="selecionarCorPerfil('emerald')" class="w-6 h-6 rounded-full bg-emerald-500 hover:ring-2 focus:outline-none" data-cor="emerald"></button>
+                                <button type="button" onclick="selecionarCorPerfil('rose')" class="w-6 h-6 rounded-full bg-rose-500 hover:ring-2 focus:outline-none" data-cor="rose"></button>
+                                <button type="button" onclick="selecionarCorPerfil('amber')" class="w-6 h-6 rounded-full bg-amber-500 hover:ring-2 focus:outline-none" data-cor="amber"></button>
+                                <button type="button" onclick="selecionarCorPerfil('violet')" class="w-6 h-6 rounded-full bg-violet-500 hover:ring-2 focus:outline-none" data-cor="violet"></button>
+                                <button type="button" onclick="selecionarCorPerfil('sky')" class="w-6 h-6 rounded-full bg-sky-500 hover:ring-2 focus:outline-none" data-cor="sky"></button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition text-sm font-medium">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Adicionar Perfil
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de Funcionamento -->
+    <script>
+        // Cores de classes do Tailwind para o indicador
+        const mapaCores = {
+            indigo: 'bg-indigo-500',
+            emerald: 'bg-emerald-500',
+            rose: 'bg-rose-500',
+            amber: 'bg-amber-500',
+            violet: 'bg-violet-500',
+            sky: 'bg-sky-500'
+        };
+
+        // Dados padrão para novos perfis sem tarefas
+        const dadosIniciaisPadrao = [
+            {
+                id: '1',
+                titulo: 'Resenha Crítica - Inteligência Artificial na Educação',
+                materia: 'Tópicos Avançados',
+                tipo: 'Leitura',
+                data: obterDataFutura(5),
+                prioridade: 'Alta',
+                horas: 3,
+                status: 'Em Andamento',
+                notas: 'Ler o artigo do autor Silva et al. e estruturar 2 páginas.'
+            },
+            {
+                id: '2',
+                titulo: 'Estudo dirigido para Prova Integrada',
+                materia: 'Cálculo Numérico',
+                tipo: 'Prova',
+                data: obterDataFutura(8),
+                prioridade: 'Alta',
+                horas: 10,
+                status: 'Não Iniciado',
+                notas: 'Focar nos exercícios dos capítulos 3 e 4 do livro-texto.'
+            }
+        ];
+
+        // Variáveis de Estado
+        let perfis = [];
+        let perfilAtivoId = '';
+        let tarefas = [];
+        let corPerfilSelecionada = 'indigo'; // Cor padrão do form de novo perfil
+
+        // Inicializador
+        window.addEventListener('DOMContentLoaded', () => {
+            inicializarSistemaPerfis();
+            lucide.createIcons();
+            atualizarTudo();
+        });
+
+        function obterDataFutura(dias) {
+            const data = new Date();
+            data.setDate(data.getDate() + dias);
+            return data.toISOString().split('T')[0];
+        }
+
+        // --- SISTEMA DE PERFIS ---
+        function inicializarSistemaPerfis() {
+            // Tentar obter perfis cadastrados
+            const perfisSalvos = localStorage.getItem('app_academico_perfis');
+            const perfilAtivoSalvo = localStorage.getItem('app_academico_perfil_ativo');
+
+            if (perfisSalvos) {
+                perfis = JSON.parse(perfisSalvos);
+                perfilAtivoId = perfilAtivoSalvo || perfis[0].id;
+            } else {
+                // Primeiro acesso: criar perfil principal padrão
+                const perfilPadrao = {
+                    id: 'perfil_principal',
+                    nome: 'Principal',
+                    cor: 'indigo'
+                };
+                perfis = [perfilPadrao];
+                perfilAtivoId = 'perfil_principal';
+                localStorage.setItem('app_academico_perfis', JSON.stringify(perfis));
+                localStorage.setItem('app_academico_perfil_ativo', perfilAtivoId);
+
+                // Migração Amigável: se já existirem tarefas salvas globalmente do layout antigo, move elas para este perfil
+                const antigasTarefas = localStorage.getItem('app_academico_tarefas');
+                if (antigasTarefas) {
+                    localStorage.setItem(`app_academico_tarefas_perfil_principal`, antigasTarefas);
+                    // Opcionalmente limpa a chave antiga para manter limpo
+                    localStorage.removeItem('app_academico_tarefas');
+                } else {
+                    // Se for novo mesmo, insere o mock para não ficar em branco no início
+                    localStorage.setItem(`app_academico_tarefas_perfil_principal`, JSON.stringify(dadosIniciaisPadrao));
+                }
+            }
+
+            carregarTarefasDoPerfilAtivo();
+        }
+
+        function carregarTarefasDoPerfilAtivo() {
+            const chaveTarefas = `app_academico_tarefas_${perfilAtivoId}`;
+            const tarefasSalvas = localStorage.getItem(chaveTarefas);
+            tarefas = tarefasSalvas ? JSON.parse(tarefasSalvas) : [];
+        }
+
+        function salvarTarefasDoPerfilAtivo() {
+            const chaveTarefas = `app_academico_tarefas_${perfilAtivoId}`;
+            localStorage.setItem(chaveTarefas, JSON.stringify(tarefas));
+        }
+
+        function abrirModalPerfis() {
+            renderizarListaPerfis();
+            document.getElementById('modal-perfis').classList.remove('hidden');
+        }
+
+        function fecharModalPerfis() {
+            document.getElementById('modal-perfis').classList.add('hidden');
+        }
+
+        function selecionarCorPerfil(cor) {
+            corPerfilSelecionada = cor;
+            // Atualizar o anel (ring) visual do botão selecionado
+            const botoes = document.querySelectorAll('#seletor-cores-perfil button');
+            botoes.forEach(btn => {
+                const corBtn = btn.getAttribute('data-cor');
+                if (corBtn === cor) {
+                    btn.className = `w-6 h-6 rounded-full bg-${cor}-500 ring-2 ring-offset-2 ring-slate-800 focus:outline-none`;
+                } else {
+                    btn.className = `w-6 h-6 rounded-full bg-${corBtn}-500 hover:ring-2 focus:outline-none`;
+                }
+            });
+        }
+
+        function criarNovoPerfil(event) {
+            event.preventDefault();
+            const nomeInput = document.getElementById('novo-perfil-nome');
+            const nome = nomeInput.value.trim();
+            if (!nome) return;
+
+            const novoId = 'perfil_' + Date.now().toString();
+            const novoPerfil = {
+                id: novoId,
+                nome: nome,
+                cor: corPerfilSelecionada
+            };
+
+            perfis.push(novoPerfil);
+            localStorage.setItem('app_academico_perfis', JSON.stringify(perfis));
+
+            // Salva uma lista padrão/mock vazia para o novo perfil para não começar sem nada
+            localStorage.setItem(`app_academico_tarefas_${novoId}`, JSON.stringify([]));
+
+            nomeInput.value = '';
+            renderizarListaPerfis();
+            
+            // Troca automaticamente para o novo perfil
+            trocarPerfil(novoId);
+        }
+
+        function trocarPerfil(id) {
+            perfilAtivoId = id;
+            localStorage.setItem('app_academico_perfil_ativo', id);
+            carregarTarefasDoPerfilAtivo();
+            atualizarTudo();
+            fecharModalPerfis();
+        }
+
+        function deletarPerfil(id, event) {
+            event.stopPropagation(); // Evita ativar a troca de perfil ao clicar no botão de excluir
+
+            if (perfis.length <= 1) {
+                alert('Você precisa ter pelo menos um perfil ativo!');
+                return;
+            }
+
+            if (confirm('Tem certeza que deseja excluir este perfil? Todas as tarefas dele serão apagadas para sempre!')) {
+                // Remover dados do localStorage
+                localStorage.removeItem(`app_academico_tarefas_${id}`);
+
+                // Remover da lista de perfis
+                perfis = perfis.filter(p => p.id !== id);
+                localStorage.setItem('app_academico_perfis', JSON.stringify(perfis));
+
+                // Se o perfil deletado for o ativo, muda para o primeiro da lista
+                if (perfilAtivoId === id) {
+                    perfilAtivoId = perfis[0].id;
+                    localStorage.setItem('app_academico_perfil_ativo', perfilAtivoId);
+                    carregarTarefasDoPerfilAtivo();
+                }
+
+                renderizarListaPerfis();
+                atualizarTudo();
+            }
+        }
+
+        function renderizarListaPerfis() {
+            const container = document.getElementById('lista-perfis');
+            container.innerHTML = '';
+
+            perfis.forEach(p => {
+                const estaAtivo = p.id === perfilAtivoId;
+                const corBadge = mapaCores[p.cor] || 'bg-slate-400';
+
+                container.innerHTML += `
+                    <div onclick="trocarPerfil('${p.id}')" class="flex items-center justify-between p-3 rounded-lg border ${estaAtivo ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-100 hover:bg-slate-50'} cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3.5 h-3.5 rounded-full ${corBadge}"></span>
+                            <span class="font-medium text-slate-800 text-sm">${p.nome}</span>
+                            ${estaAtivo ? '<span class="text-[10px] bg-indigo-100 text-indigo-700 font-bold px-1.5 py-0.5 rounded">Ativo</span>' : ''}
+                        </div>
+                        <button onclick="deletarPerfil('${p.id}', event)" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-slate-100 transition" title="Excluir este perfil">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // --- SISTEMA DE TAREFAS ---
+        function atualizarTudo() {
+            // Atualizar o nome do perfil ativo no cabeçalho superior
+            const perfilAtivo = perfis.find(p => p.id === perfilAtivoId) || perfis[0];
+            document.getElementById('perfil-nome-ativo').innerText = perfilAtivo.nome;
+            
+            // Atualiza cor do indicador superior
+            const indicador = document.getElementById('perfil-cor-indicador');
+            indicador.className = `w-3 h-3 rounded-full ${mapaCores[perfilAtivo.cor] || 'bg-indigo-500'}`;
+
+            salvarTarefasDoPerfilAtivo();
+            renderizarFiltrosMaterias();
+            renderizarTabela();
+            atualizarDashboard();
+        }
+
+        function atualizarDashboard() {
+            const hoje = new Date();
+            hoje.setHours(0,0,0,0);
+            
+            let pendentes = 0;
+            let urgentes = 0;
+            let concluidos = 0;
+            let totalHoras = 0;
+
+            tarefas.forEach(t => {
+                if (t.status === 'Entregue') {
+                    concluidos++;
+                } else {
+                    pendentes++;
+                    
+                    // Verificar urgência (menos de 3 dias para entrega)
+                    const dataPrazo = new Date(t.data);
+                    dataPrazo.setHours(0,0,0,0);
+                    const diferencaTempo = dataPrazo - hoje;
+                    const diferencaDias = Math.ceil(diferencaTempo / (1000 * 60 * 60 * 24));
+                    
+                    if (diferencaDias >= 0 && diferencaDias <= 3) {
+                        urgentes++;
+                    }
+                }
+                if (t.horas) {
+                    totalHoras += parseInt(t.horas);
+                }
+            });
+
+            document.getElementById('total-pendentes').innerText = pendentes;
+            document.getElementById('total-urgentes').innerText = urgentes;
+            document.getElementById('total-concluidos').innerText = concluidos;
+            document.getElementById('total-horas').innerText = `${totalHoras}h`;
+        }
+
+        function renderizarFiltrosMaterias() {
+            const selectMateria = document.getElementById('filtro-materia');
+            const datalistMateria = document.getElementById('lista-materias');
+            const materiasUnicas = [...new Set(tarefas.map(t => t.materia.trim()))].sort();
+            
+            const valorFiltroAtual = selectMateria.value;
+
+            selectMateria.innerHTML = '<option value="">Todas as matérias</option>';
+            materiasUnicas.forEach(mat => {
+                if (mat) {
+                    selectMateria.innerHTML += `<option value="${mat}">${mat}</option>`;
+                }
+            });
+            selectMateria.value = valorFiltroAtual;
+
+            datalistMateria.innerHTML = '';
+            materiasUnicas.forEach(mat => {
+                if (mat) {
+                    datalistMateria.innerHTML += `<option value="${mat}">`;
+                }
+            });
+        }
+
+        function formatarData(dataString) {
+            const partes = dataString.split('-');
+            if (partes.length !== 3) return dataString;
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function obterBadgePrioridade(prioridade) {
+            const classes = {
+                'Baixa': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'Média': 'bg-amber-50 text-amber-700 border-amber-200',
+                'Alta': 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+            return `<span class="px-2.5 py-1 text-xs font-semibold rounded-full border ${classes[prioridade] || 'bg-slate-50'}">${prioridade}</span>`;
+        }
+
+        function obterBadgeStatus(status) {
+            const classes = {
+                'Não Iniciado': 'bg-slate-100 text-slate-600',
+                'Em Andamento': 'bg-blue-100 text-blue-700',
+                'Revisando': 'bg-purple-100 text-purple-700',
+                'Entregue': 'bg-emerald-100 text-emerald-700'
+            };
+            return `<span class="px-2.5 py-1 text-xs font-bold rounded-full ${classes[status] || 'bg-slate-50'}">${status}</span>`;
+        }
+
+        function renderizarTabela() {
+            const busca = document.getElementById('filtro-busca').value.toLowerCase();
+            const materiaFiltro = document.getElementById('filtro-materia').value;
+            const tipoFiltro = document.getElementById('filtro-tipo').value;
+            const statusFiltro = document.getElementById('filtro-status').value;
+
+            const tabelaCorpo = document.getElementById('tabela-corpo');
+            const estadoVazio = document.getElementById('estado-vazio');
+
+            const tarefasFiltradas = tarefas.filter(t => {
+                const bateBusca = t.titulo.toLowerCase().includes(busca) || t.materia.toLowerCase().includes(busca);
+                const bateMateria = materiaFiltro ? t.materia === materiaFiltro : true;
+                const bateTipo = tipoFiltro ? t.tipo === tipoFiltro : true;
+                const bateStatus = statusFiltro ? t.status === statusFiltro : true;
+
+                return bateBusca && bateMateria && bateTipo && bateStatus;
+            });
+
+            tarefasFiltradas.sort((a, b) => new Date(a.data) - new Date(b.data));
+
+            if (tarefasFiltradas.length === 0) {
+                tabelaCorpo.innerHTML = '';
+                estadoVazio.classList.remove('hidden');
+                return;
+            } else {
+                estadoVazio.classList.add('hidden');
+            }
+
+            tabelaCorpo.innerHTML = '';
+            tarefasFiltradas.forEach(t => {
+                const hoje = new Date();
+                hoje.setHours(0,0,0,0);
+                const dataPrazo = new Date(t.data);
+                dataPrazo.setHours(0,0,0,0);
+                
+                let classeData = 'text-slate-600';
+                let indicadorAtraso = '';
+
+                if (t.status !== 'Entregue') {
+                    if (dataPrazo < hoje) {
+                        classeData = 'text-rose-600 font-bold';
+                        indicadorAtraso = '<span class="block text-[10px] text-rose-500 uppercase font-semibold">⚠️ Em atraso!</span>';
+                    } else if (dataPrazo.getTime() === hoje.getTime()) {
+                        classeData = 'text-amber-600 font-bold';
+                        indicadorAtraso = '<span class="block text-[10px] text-amber-500 uppercase font-semibold">⏰ Entrega hoje!</span>';
+                    }
+                }
+
+                tabelaCorpo.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-slate-800">${t.titulo}</div>
+                            ${t.notas ? `<div class="text-xs text-slate-400 mt-1 max-w-xs truncate" title="${t.notas}">${t.notas}</div>` : ''}
+                        </td>
+                        <td class="px-6 py-4 text-slate-600 font-medium">${t.materia}</td>
+                        <td class="px-6 py-4 text-slate-500">${t.tipo}</td>
+                        <td class="px-6 py-4 ${classeData}">
+                            ${formatarData(t.data)}
+                            ${indicadorAtraso}
+                        </td>
+                        <td class="px-6 py-4">${obterBadgePrioridade(t.prioridade)}</td>
+                        <td class="px-6 py-4 text-slate-600">${t.horas ? `${t.horas}h` : '-'}</td>
+                        <td class="px-6 py-4">${obterBadgeStatus(t.status)}</td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="inline-flex gap-2">
+                                <button onclick="editarTarefa('${t.id}')" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-700 transition" title="Editar">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deletarTarefa('${t.id}')" class="p-1 hover:bg-rose-50 rounded text-rose-500 hover:text-rose-700 transition" title="Excluir">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            lucide.createIcons();
+        }
+
+        function limparFiltros() {
+            document.getElementById('filtro-busca').value = '';
+            document.getElementById('filtro-materia').value = '';
+            document.getElementById('filtro-tipo').value = '';
+            document.getElementById('filtro-status').value = '';
+            renderizarTabela();
+        }
+
+        function abrirModalNovaTarefa() {
+            document.getElementById('form-tarefa').reset();
+            document.getElementById('tarefa-id').value = '';
+            document.getElementById('modal-titulo').innerText = 'Nova Atividade Acadêmica';
+            document.getElementById('modal-tarefa').classList.remove('hidden');
+        }
+
+        function fecharModal() {
+            document.getElementById('modal-tarefa').classList.add('hidden');
+        }
+
+        function editarTarefa(id) {
+            const tarefa = tarefas.find(t => t.id === id);
+            if (!tarefa) return;
+
+            document.getElementById('tarefa-id').value = tarefa.id;
+            document.getElementById('tarefa-titulo').value = tarefa.titulo;
+            document.getElementById('tarefa-materia').value = tarefa.materia;
+            document.getElementById('tarefa-tipo').value = tarefa.tipo;
+            document.getElementById('tarefa-data').value = tarefa.data;
+            document.getElementById('tarefa-horas').value = tarefa.horas || '';
+            document.getElementById('tarefa-prioridade').value = tarefa.prioridade;
+            document.getElementById('tarefa-status').value = tarefa.status;
+            document.getElementById('tarefa-notas').value = tarefa.notas || '';
+
+            document.getElementById('modal-titulo').innerText = 'Editar Atividade Acadêmica';
+            document.getElementById('modal-tarefa').classList.remove('hidden');
+        }
+
+        function salvarTarefa(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('tarefa-id').value;
+            const titulo = document.getElementById('tarefa-titulo').value;
+            const materia = document.getElementById('tarefa-materia').value.trim();
+            const tipo = document.getElementById('tarefa-tipo').value;
+            const data = document.getElementById('tarefa-data').value;
+            const horas = document.getElementById('tarefa-horas').value;
+            const prioridade = document.getElementById('tarefa-prioridade').value;
+            const status = document.getElementById('tarefa-status').value;
+            const notas = document.getElementById('tarefa-notas').value;
+
+            if (id) {
+                const index = tarefas.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    tarefas[index] = { id, titulo, materia, tipo, data, horas, prioridade, status, notas };
+                }
+            } else {
+                const nova = {
+                    id: Date.now().toString(),
+                    titulo,
+                    materia,
+                    tipo,
+                    data,
+                    horas,
+                    prioridade,
+                    status,
+                    notas
+                };
+                tarefas.push(nova);
+            }
+
+            atualizarTudo();
+            fecharModal();
+        }
+
+        function deletarTarefa(id) {
+            if (confirm('Tem certeza que deseja excluir esta atividade?')) {
+                tarefas = tarefas.filter(t => t.id !== id);
+                atualizarTudo();
+            }
+        }
+
+        function exportarDados() {
+            const dadosExportar = {
+                perfil: perfis.find(p => p.id === perfilAtivoId),
+                tarefas: tarefas
+            };
+            const dadosStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dadosExportar, null, 2));
+            const linkDownload = document.createElement('a');
+            linkDownload.setAttribute("href", dadosStr);
+            linkDownload.setAttribute("download", `planner_academico_${dadosExportar.perfil.nome.toLowerCase()}.json`);
+            document.body.appendChild(linkDownload);
+            linkDownload.click();
+            linkDownload.remove();
+        }
+    </script>
+</body>
+</html>
